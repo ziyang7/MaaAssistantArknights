@@ -161,6 +161,8 @@ private:
     static void record_promotion(BoardState& board, const ShopCard& card, std::optional<int> slots_freed);
     static void resolve_promotion_tile(BoardState& board, const std::string& key, bool occupied);
     cv::Mat inspect_bench(const Point& bench, const cv::Mat& shop);
+    // 备战席详情仍开着（商店收起）时点顶部提示关闭，直到商店恢复；不在详情页时原样返回 true
+    bool close_bench_detail(cv::Mat& image);
     static std::optional<bool> panel_is_elite(const cv::Mat& preview, int tier);
     std::vector<Point> ordered_bench(const BoardState& board, const cv::Mat& rest, const std::vector<Point>& slots);
     static bool may_have_bench_elite(const BoardState& board, const std::string& name);

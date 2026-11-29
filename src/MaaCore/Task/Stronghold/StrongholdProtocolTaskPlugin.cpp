@@ -1887,6 +1887,11 @@ bool StrongholdProtocolTaskPlugin::is_opening(BoardState& board, std::optional<i
 bool StrongholdProtocolTaskPlugin::prep_phase(BoardState& board)
 {
     auto image = ctrler()->get_image();
+    // 上次查看备战席后关闭详情未生效时，画面停在详情页，商店收起。
+    // 先关闭详情再读商店，否则每次进入准备阶段都会因商店布局未确认而退出。
+    if (!close_bench_detail(image)) {
+        return false;
+    }
     auto shop = read_shop(image, board);
     int round = shop.round.value_or(-1);
     if (round < 0) {
@@ -2239,6 +2244,34 @@ cv::Mat StrongholdProtocolTaskPlugin::inspect_bench(const Point& bench, const cv
     // 点到空席时商店仍展开，原布局可继续使用。
     m_bench_shop_unconfirmed = image.empty() || !is_bench_shop(image);
     return {};
+}
+
+bool StrongholdProtocolTaskPlugin::close_bench_detail(cv::Mat& image)
+{
+    // 与 inspect_bench 相同的详情页判定，避免在其他收起状态下误点顶部
+    const auto in_detail = [](const cv::Mat& img) {
+        return has_bench_control(img, "StrongholdProtocol@BenchDetailClose") &&
+               has_bench_control(img, "StrongholdProtocol@DragTraitOcr") &&
+               has_bench_control(img, "StrongholdProtocol@ReadyButton");
+    };
+    if (!in_detail(image)) {
+        return true;
+    }
+    LogInfo << __FUNCTION__ << "bench detail still open, closing it before preparation";
+    for (int attempt = 0; attempt < 3 && !need_exit(); ++attempt) {
+        if (!ctrler()->click(Task.get("StrongholdProtocol@BenchDetailClose")->specific_rect)) {
+            return false;
+        }
+        for (int i = 0; i < 6 && !need_exit(); ++i) {
+            sleep(150);
+            image = ctrler()->get_image();
+            if (is_bench_shop(image)) {
+                return true;
+            }
+        }
+    }
+    LogWarn << __FUNCTION__ << "bench detail could not be closed";
+    return false;
 }
 
 bool StrongholdProtocolTaskPlugin::swipe_from_bench(const Point& bench, const Point& target)
