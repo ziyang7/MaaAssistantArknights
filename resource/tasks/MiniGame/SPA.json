@@ -127,7 +127,8 @@
             "MiniGame@SPA@GiveUp",
             "MiniGame@SPA@ReturnHome",
             "MiniGame@SPA@LoadingText",
-            "MiniGame@SPA@LoadingIcon"
+            "MiniGame@SPA@LoadingIcon",
+            "#self"
         ]
     },
     "MiniGame@SPA@LoadingText": {
